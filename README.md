@@ -1,16 +1,37 @@
 # 📋 Sistema de Administración de Papelería
 
-Sistema completo de gestión para papelerías que incluye control de inventario, registro de ventas, administración de sesiones de internet y reportes detallados.
+Sistema completo de gestión para papelerías con **interfaz de línea de comandos (CLI)** e **interfaz gráfica (GUI)** que incluye control de inventario, registro de ventas, administración de sesiones de internet y reportes detallados.
+
+## 🎨 Versiones Disponibles
+
+### 🖥️ Interfaz Gráfica (GUI) - **RECOMENDADO**
+```bash
+python main_gui.py
+```
+- ✨ Interfaz moderna y profesional con Tkinter
+- 🎯 Optimizada para uso en punto de venta
+- 📊 Visualización de datos en tablas
+- 🔍 Búsqueda en tiempo real
+- ⌨️ Atajos de teclado (Enter, F12)
+
+### 💻 Interfaz de Línea de Comandos (CLI)
+```bash
+python main.py
+```
+- Terminal tradicional
+- Ideal para usuarios avanzados
+- Menor consumo de recursos
 
 ## 🚀 Características
 
 - ✅ **Gestión de Inventario**: Agregar, editar, eliminar y buscar productos
-- ✅ **Control de Ventas**: Registro de ventas con múltiples productos y generación de recibos
+- ✅ **Control de Ventas**: Sistema de carrito de compras con cálculo automático
 - ✅ **Sesiones de Internet**: Control de tiempo y cálculo automático de costos
 - ✅ **Reportes Detallados**: Estadísticas de inventario, ventas diarias e ingresos
-- ✅ **Sistema de Usuarios**: Autenticación segura con contraseñas hasheadas
+- ✅ **Sistema de Usuarios**: Autenticación segura con contraseñas hasheadas + salt
 - ✅ **Alertas de Stock**: Notificaciones automáticas de productos con stock bajo
 - ✅ **Transacciones Atómicas**: Garantiza integridad de datos en las ventas
+- ✅ **Diseño Profesional**: Interfaz moderna siguiendo Material Design
 
 ## 📦 Requisitos
 
