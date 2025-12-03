@@ -7,8 +7,7 @@ from datetime import datetime
 import sys
 sys.path.append('..')
 from gui.widgets import DataTable, ModernButton, FormField, show_success, show_error, confirm_action
-from internet import iniciar_sesion, finalizar_sesion
-from db import conectar_db
+from services.internet_service import iniciar_sesion, finalizar_sesion, obtener_sesiones_activas, obtener_historial_sesiones
 
 class InternetModule(tk.Frame):
     """Módulo de gestión de sesiones de internet"""
@@ -56,20 +55,9 @@ class InternetModule(tk.Frame):
     
     def create_active_tab(self, parent):
         """Crea el tab de sesiones activas"""
-        # Tabla de sesiones activas
-        columns = [
-            ('id', 'ID', 60),
-            ('estacion', 'Estación', 150),
-            ('inicio', 'Hora Inicio', 200),
-            ('duracion', 'Duración', 150)
-        ]
-        
-        self.active_table = DataTable(parent, columns)
-        self.active_table.pack(fill='both', expand=True, padx=20, pady=20)
-        
-        # Botones
+        # Botones (Empaquetar antes de la tabla y al fondo)
         btn_frame = tk.Frame(parent, bg="white")
-        btn_frame.pack(fill='x', padx=20, pady=(0, 20))
+        btn_frame.pack(side='bottom', fill='x', padx=20, pady=20)
         
         ModernButton(
             btn_frame,
@@ -84,6 +72,17 @@ class InternetModule(tk.Frame):
             command=self.load_active_sessions,
             bg="#4CAF50"
         ).pack(side='left')
+
+        # Tabla de sesiones activas
+        columns = [
+            ('id', 'ID', 60),
+            ('estacion', 'Estación', 150),
+            ('inicio', 'Hora Inicio', 200),
+            ('duracion', 'Duración', 150)
+        ]
+        
+        self.active_table = DataTable(parent, columns)
+        self.active_table.pack(side='top', fill='both', expand=True, padx=20, pady=(20, 0))
     
     def create_history_tab(self, parent):
         """Crea el tab de historial"""
@@ -115,11 +114,7 @@ class InternetModule(tk.Frame):
     def load_active_sessions(self):
         """Carga sesiones activas"""
         try:
-            conn = conectar_db()
-            cursor = conn.cursor()
-            cursor.execute('SELECT id, estacion, inicio FROM sesiones_internet WHERE fin IS NULL ORDER BY inicio DESC')
-            sesiones = cursor.fetchall()
-            conn.close()
+            sesiones = obtener_sesiones_activas()
             
             # Calcular duración
             now = datetime.now()
@@ -139,11 +134,7 @@ class InternetModule(tk.Frame):
     def load_history(self):
         """Carga historial de sesiones"""
         try:
-            conn = conectar_db()
-            cursor = conn.cursor()
-            cursor.execute('SELECT id, estacion, inicio, fin, costo FROM sesiones_internet WHERE fin IS NOT NULL ORDER BY fin DESC LIMIT 50')
-            sesiones = cursor.fetchall()
-            conn.close()
+            sesiones = obtener_historial_sesiones()
             
             # Formatear costos
             data = [(sid, est, ini, fin, f"${costo:.2f}" if costo else "N/A") 
@@ -188,11 +179,14 @@ class InternetModule(tk.Frame):
                 show_error("El nombre de la estación no puede estar vacío")
                 return
             
-            sesion_id = iniciar_sesion(estacion)
-            if sesion_id:
-                show_success(f"Sesión iniciada en '{estacion}'\nID: {sesion_id}")
-                dialog.destroy()
-                self.load_active_sessions()
+            try:
+                result = iniciar_sesion(estacion)
+                if result:
+                    show_success(f"Sesión iniciada en '{estacion}'\nID: {result['id']}")
+                    dialog.destroy()
+                    self.load_active_sessions()
+            except Exception as e:
+                show_error(str(e))
         
         ModernButton(form_frame, text="Iniciar", command=start).pack(fill='x', pady=(20, 0))
     
@@ -207,7 +201,10 @@ class InternetModule(tk.Frame):
         estacion = selected[1]
         
         if confirm_action(f"¿Finalizar sesión en '{estacion}'?"):
-            costo = finalizar_sesion(sesion_id)
-            if costo is not None:
-                show_success(f"Sesión finalizada\nCosto: ${costo:.2f}")
-                self.load_data()
+            try:
+                result = finalizar_sesion(sesion_id)
+                if result:
+                    show_success(f"Sesión finalizada\nCosto: ${result['costo']:.2f}")
+                    self.load_data()
+            except Exception as e:
+                show_error(str(e))

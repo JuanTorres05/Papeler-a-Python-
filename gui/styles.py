@@ -2,43 +2,69 @@
 Configuración de estilos y colores para la GUI
 """
 
-# Colores principales
+# Colores principales - Paleta Moderna y Profesional
 COLORS = {
-    'primary': '#1976D2',        # Azul principal
-    'primary_dark': '#0D47A1',   # Azul oscuro
-    'primary_light': '#42A5F5',  # Azul claro
-    'secondary': '#4CAF50',      # Verde
-    'secondary_dark': '#388E3C', # Verde oscuro
-    'accent': '#FF9800',         # Naranja
-    'error': '#f44336',          # Rojo
-    'error_dark': '#d32f2f',     # Rojo oscuro
-    'background': '#FAFAFA',     # Gris muy claro
+    'primary': '#2563EB',        # Azul vibrante (Blue 600)
+    'primary_dark': '#1D4ED8',   # Azul más oscuro (Blue 700)
+    'primary_light': '#60A5FA',  # Azul claro (Blue 400)
+    
+    'secondary': '#10B981',      # Esmeralda (Emerald 500)
+    'secondary_dark': '#059669', # Esmeralda oscuro (Emerald 600)
+    
+    'accent': '#F59E0B',         # Ámbar (Amber 500)
+    'accent_hover': '#D97706',   # Ámbar oscuro (Amber 600)
+    
+    'error': '#EF4444',          # Rojo (Red 500)
+    'error_dark': '#DC2626',     # Rojo oscuro (Red 600)
+    
+    'background': '#F3F4F6',     # Gris muy claro (Gray 100)
     'surface': '#FFFFFF',        # Blanco
-    'text_primary': '#212121',   # Negro
-    'text_secondary': '#757575', # Gris
-    'divider': '#BDBDBD',        # Gris claro
-    'sidebar': '#263238',        # Gris azulado oscuro
-    'sidebar_hover': '#37474F',  # Gris azulado
+    
+    'text_primary': '#111827',   # Gris casi negro (Gray 900)
+    'text_secondary': '#4B5563', # Gris medio (Gray 600)
+    'text_tertiary': '#9CA3AF',  # Gris claro (Gray 400)
+    
+    'divider': '#E5E7EB',        # Gris borde (Gray 200)
+    
+    'sidebar': '#1F2937',        # Gris oscuro (Gray 800)
+    'sidebar_hover': '#374151',  # Gris (Gray 700)
+    'sidebar_active': '#111827', # Gris muy oscuro (Gray 900)
+    
+    'success': '#10B981',        # Éxito
+    'warning': '#F59E0B',        # Advertencia
+    'info': '#3B82F6',           # Información
 }
 
-# Fuentes
+# Fuentes - Sistema tipográfico limpio
 FONTS = {
-    'title': ('Segoe UI', 24, 'bold'),
-    'subtitle': ('Segoe UI', 18, 'bold'),
-    'heading': ('Segoe UI', 14, 'bold'),
+    'title': ('Segoe UI', 28, 'bold'),
+    'subtitle': ('Segoe UI', 20, 'bold'),
+    'heading': ('Segoe UI', 16, 'bold'),
+    'subheading': ('Segoe UI', 14, 'bold'),
     'body': ('Segoe UI', 11),
     'body_bold': ('Segoe UI', 11, 'bold'),
     'small': ('Segoe UI', 9),
     'button': ('Segoe UI', 11, 'bold'),
-    'button_large': ('Segoe UI', 13, 'bold'),
-    'number': ('Segoe UI', 32, 'bold'),
+    'button_large': ('Segoe UI', 12, 'bold'),
+    'number': ('Segoe UI', 36, 'bold'),
     'mono': ('Consolas', 10),
+    'icon': ('Segoe UI Emoji', 14),
 }
 
-# Espaciado
+# Espaciado y Dimensiones
 PADDING = {
-    'small': 5,
-    'medium': 10,
-    'large': 20,
-    'xlarge': 30,
+    'tiny': 4,
+    'small': 8,
+    'medium': 16,
+    'large': 24,
+    'xlarge': 32,
+    'xxlarge': 48,
+}
+
+DIMENSIONS = {
+    'sidebar_width': 250,
+    'header_height': 70,
+    'button_height': 40,
+    'input_height': 35,
+    'radius': 8,  # Radio de borde simulado (donde sea posible)
 }

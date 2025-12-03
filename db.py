@@ -1,9 +1,14 @@
 import sqlite3
+import os
 from config import DB_NAME
 
 def conectar_db():
     """Conecta a la base de datos y devuelve la conexión."""
-    conn = sqlite3.connect(DB_NAME)
+    # Asegurar ruta absoluta para evitar duplicados
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    db_path = os.path.join(base_dir, DB_NAME)
+    
+    conn = sqlite3.connect(db_path)
     conn.execute("PRAGMA foreign_keys = ON")  # Habilitar claves foráneas
     return conn
 

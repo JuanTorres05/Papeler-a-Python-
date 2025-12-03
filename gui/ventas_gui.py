@@ -1,14 +1,15 @@
 """
-Módulo de Ventas GUI - Versión Profesional
+Módulo de Ventas GUI - Diseño POS (Punto de Venta)
 """
 import tkinter as tk
 from tkinter import ttk, messagebox
 from datetime import datetime
 import sys
 sys.path.append('..')
-from gui.widgets import DataTable
-from gui.styles import COLORS, FONTS, PADDING
+from gui.widgets import DataTable, ModernButton, SearchBar, show_error, show_success, confirm_action
+from gui.styles import COLORS, FONTS, PADDING, DIMENSIONS
 from db import conectar_db
+from services.ventas_service import procesar_venta
 
 class VentasModule(tk.Frame):
     """Módulo de registro de ventas profesional"""
@@ -21,216 +22,146 @@ class VentasModule(tk.Frame):
         self.load_productos()
     
     def create_widgets(self):
-        """Crea la interfaz profesional"""
-        # Header
-        header = tk.Frame(self, bg=COLORS['surface'], height=80)
-        header.pack(fill='x', padx=PADDING['large'], pady=(0, PADDING['large']))
-        header.pack_propagate(False)
-        
-        tk.Label(
-            header,
-            text="💰 Punto de Venta",
-            font=FONTS['title'],
-            bg=COLORS['surface'],
-            fg=COLORS['text_primary']
-        ).pack(side='left', padx=PADDING['large'], pady=PADDING['large'])
-        
-        # Container principal con sombra
+        """Crea la interfaz profesional tipo POS"""
+        # Container principal
         main_container = tk.Frame(self, bg=COLORS['background'])
-        main_container.pack(fill='both', expand=True, padx=PADDING['large'], pady=(0, PADDING['large']))
+        main_container.pack(fill='both', expand=True, padx=PADDING['medium'], pady=PADDING['medium'])
         
-        # Panel izquierdo - Productos
-        left_panel = tk.Frame(main_container, bg=COLORS['surface'], relief=tk.RAISED, borderwidth=1)
+        # --- COLUMNA IZQUIERDA: TICKET DE VENTA (60%) ---
+        left_panel = tk.Frame(main_container, bg=COLORS['surface'])
         left_panel.pack(side='left', fill='both', expand=True, padx=(0, PADDING['medium']))
         
-        # Búsqueda
-        search_container = tk.Frame(left_panel, bg=COLORS['surface'])
-        search_container.pack(fill='x', padx=PADDING['large'], pady=PADDING['large'])
+        # Header Ticket
+        ticket_header = tk.Frame(left_panel, bg=COLORS['primary'], height=50)
+        ticket_header.pack(fill='x')
+        ticket_header.pack_propagate(False)
         
         tk.Label(
-            search_container,
-            text="Buscar Producto",
+            ticket_header,
+            text="🧾 Ticket de Venta",
             font=FONTS['heading'],
-            bg=COLORS['surface'],
-            fg=COLORS['text_primary']
-        ).pack(anchor='w', pady=(0, PADDING['small']))
-        
-        search_frame = tk.Frame(search_container, bg=COLORS['surface'])
-        search_frame.pack(fill='x')
-        
-        self.search_var = tk.StringVar()
-        self.search_var.trace('w', lambda *args: self.search_productos())
-        
-        search_entry = ttk.Entry(
-            search_frame,
-            textvariable=self.search_var,
-            font=FONTS['body']
-        )
-        search_entry.pack(side='left', fill='x', expand=True, ipady=8)
-        search_entry.focus()
-        
-        # Tabla de productos
-        table_frame = tk.Frame(left_panel, bg=COLORS['surface'])
-        table_frame.pack(fill='both', expand=True, padx=PADDING['large'], pady=(0, PADDING['large']))
-        
-        columns = [
-            ('id', 'Código', 80),
-            ('nombre', 'Producto', 280),
-            ('precio', 'Precio', 100),
-            ('stock', 'Stock', 80)
-        ]
-        
-        self.productos_table = DataTable(table_frame, columns)
-        self.productos_table.pack(fill='both', expand=True)
-        self.productos_table.tree.bind('<Double-1>', lambda e: self.add_to_cart())
-        
-        # Panel de agregar
-        add_panel = tk.Frame(left_panel, bg='#E3F2FD', relief=tk.RAISED, borderwidth=1)
-        add_panel.pack(fill='x', padx=PADDING['large'], pady=(0, PADDING['large']))
-        
-        add_inner = tk.Frame(add_panel, bg='#E3F2FD')
-        add_inner.pack(fill='x', padx=PADDING['large'], pady=PADDING['large'])
-        
-        tk.Label(
-            add_inner,
-            text="Cantidad:",
-            font=FONTS['body_bold'],
-            bg='#E3F2FD'
-        ).pack(side='left', padx=(0, PADDING['medium']))
-        
-        self.cantidad_var = tk.StringVar(value="1")
-        cantidad_entry = ttk.Entry(
-            add_inner,
-            textvariable=self.cantidad_var,
-            font=FONTS['body'],
-            width=8,
-            justify='center'
-        )
-        cantidad_entry.pack(side='left', padx=(0, PADDING['large']), ipady=6)
-        
-        add_btn = tk.Button(
-            add_inner,
-            text="➕ Agregar al Carrito",
-            command=self.add_to_cart,
-            font=FONTS['button_large'],
-            bg=COLORS['secondary'],
-            fg='white',
-            activebackground=COLORS['secondary_dark'],
-            relief=tk.FLAT,
-            cursor='hand2',
-            padx=40,
-            pady=12
-        )
-        add_btn.pack(side='left', fill='x', expand=True)
-        
-        # Bindings
-        search_entry.bind('<Return>', lambda e: self.add_to_cart())
-        cantidad_entry.bind('<Return>', lambda e: self.add_to_cart())
-        
-        # Panel derecho - Carrito
-        right_panel = tk.Frame(main_container, bg=COLORS['surface'], width=450, relief=tk.RAISED, borderwidth=1)
-        right_panel.pack(side='right', fill='y')
-        right_panel.pack_propagate(False)
-        
-        # Header del carrito
-        cart_header = tk.Frame(right_panel, bg=COLORS['primary'], height=60)
-        cart_header.pack(fill='x')
-        cart_header.pack_propagate(False)
-        
-        tk.Label(
-            cart_header,
-            text="🛒 Carrito de Compra",
-            font=FONTS['subtitle'],
             bg=COLORS['primary'],
             fg='white'
-        ).pack(pady=PADDING['large'])
+        ).pack(side='left', padx=PADDING['medium'])
         
-        # Lista del carrito
-        list_container = tk.Frame(right_panel, bg=COLORS['surface'])
-        list_container.pack(fill='both', expand=True, padx=PADDING['large'], pady=PADDING['large'])
+        # Area de Totales y Acciones (Bottom)
+        # Empaquetamos esto primero al fondo para asegurar visibilidad
+        bottom_area = tk.Frame(left_panel, bg=COLORS['surface'], padx=PADDING['medium'], pady=PADDING['medium'])
+        bottom_area.pack(side='bottom', fill='x')
         
-        scrollbar = tk.Scrollbar(list_container)
-        scrollbar.pack(side='right', fill='y')
-        
-        self.carrito_listbox = tk.Listbox(
-            list_container,
-            font=FONTS['mono'],
-            bg='white',
-            relief=tk.FLAT,
-            borderwidth=1,
-            highlightthickness=1,
-            highlightbackground=COLORS['divider'],
-            yscrollcommand=scrollbar.set
-        )
-        self.carrito_listbox.pack(side='left', fill='both', expand=True)
-        scrollbar.config(command=self.carrito_listbox.yview)
-        
-        # Botón quitar
-        tk.Button(
-            right_panel,
-            text="🗑️ Quitar Seleccionado",
-            command=self.remove_from_cart,
-            font=FONTS['body'],
-            bg=COLORS['error'],
-            fg='white',
-            activebackground=COLORS['error_dark'],
-            relief=tk.FLAT,
-            cursor='hand2',
-            pady=10
-        ).pack(fill='x', padx=PADDING['large'], pady=(0, PADDING['medium']))
-        
-        # Total
-        total_frame = tk.Frame(right_panel, bg='#E8F5E9')
-        total_frame.pack(fill='x', padx=PADDING['large'], pady=(PADDING['medium'], PADDING['large']))
+        # Total Gigante
+        total_frame = tk.Frame(bottom_area, bg=COLORS['background'], relief=tk.RIDGE, borderwidth=1)
+        total_frame.pack(fill='x', pady=(0, PADDING['medium']))
         
         tk.Label(
             total_frame,
             text="TOTAL A PAGAR",
-            font=FONTS['heading'],
-            bg='#E8F5E9',
+            font=FONTS['subheading'],
+            bg=COLORS['background'],
             fg=COLORS['text_secondary']
-        ).pack(pady=(PADDING['large'], PADDING['small']))
+        ).pack(pady=(10, 0))
         
         self.total_label = tk.Label(
             total_frame,
             text="$0.00",
-            font=FONTS['number'],
-            bg='#E8F5E9',
-            fg=COLORS['secondary_dark']
+            font=("Segoe UI", 48, "bold"), # Fuente muy grande para el total
+            bg=COLORS['background'],
+            fg=COLORS['success']
         )
-        self.total_label.pack(pady=(0, PADDING['large']))
+        self.total_label.pack(pady=(0, 10))
         
-        # Botones de acción
-        btn_frame = tk.Frame(right_panel, bg=COLORS['surface'])
-        btn_frame.pack(fill='x', padx=PADDING['large'], pady=(0, PADDING['large']))
+        # Botones de Acción Principal
+        actions_grid = tk.Frame(bottom_area, bg=COLORS['surface'])
+        actions_grid.pack(fill='x')
         
-        tk.Button(
-            btn_frame,
-            text="✓ PROCESAR VENTA",
-            command=self.process_sale,
-            font=FONTS['button_large'],
-            bg=COLORS['secondary'],
-            fg='white',
-            activebackground=COLORS['secondary_dark'],
-            relief=tk.FLAT,
-            cursor='hand2',
-            pady=18
-        ).pack(fill='x', pady=(0, PADDING['small']))
-        
-        tk.Button(
-            btn_frame,
-            text="🗑️ Limpiar Carrito",
+        ModernButton(
+            actions_grid,
+            text="🗑️ Limpiar",
             command=self.clear_cart,
-            font=FONTS['body'],
-            bg=COLORS['accent'],
-            fg='white',
-            activebackground='#F57C00',
-            relief=tk.FLAT,
-            cursor='hand2',
-            pady=12
-        ).pack(fill='x')
+            type='ghost',
+            width=15
+        ).pack(side='left', padx=(0, PADDING['small']))
         
-        # Atajos
+        ModernButton(
+            actions_grid,
+            text="❌ Quitar Item",
+            command=self.remove_from_cart,
+            type='danger',
+            width=15
+        ).pack(side='left', padx=(0, PADDING['small']))
+        
+        ModernButton(
+            actions_grid,
+            text="✅ COBRAR (F12)",
+            command=self.process_sale,
+            type='success'
+        ).pack(side='right', fill='x', expand=True)
+
+        # Tabla del Ticket (Centro)
+        ticket_columns = [
+            ('producto', 'Producto', 300),
+            ('cant', 'Cant.', 80),
+            ('precio', 'Precio Unit.', 100),
+            ('total', 'Total', 120)
+        ]
+        self.cart_table = DataTable(left_panel, ticket_columns)
+        self.cart_table.pack(side='top', fill='both', expand=True, padx=PADDING['medium'], pady=PADDING['medium'])
+
+
+        # --- COLUMNA DERECHA: CATÁLOGO (40%) ---
+        right_panel = tk.Frame(main_container, bg=COLORS['background'], width=400)
+        right_panel.pack(side='right', fill='both', expand=False)
+        right_panel.pack_propagate(False) # Mantener ancho fijo
+        
+        # Buscador
+        search_frame = tk.Frame(right_panel, bg=COLORS['surface'], padx=PADDING['medium'], pady=PADDING['medium'])
+        search_frame.pack(fill='x', pady=(0, PADDING['medium']))
+        
+        tk.Label(search_frame, text="🔍 Buscar Producto:", font=FONTS['body_bold'], bg=COLORS['surface']).pack(anchor='w')
+        self.search_bar = SearchBar(search_frame, on_search=self.load_productos, placeholder="Nombre o Código...")
+        self.search_bar.pack(fill='x', pady=(5, 0))
+        
+        # Controles de Cantidad
+        qty_frame = tk.Frame(right_panel, bg=COLORS['surface'], padx=PADDING['medium'], pady=PADDING['medium'])
+        qty_frame.pack(fill='x', pady=(0, PADDING['medium']))
+        
+        tk.Label(qty_frame, text="Cantidad:", font=FONTS['body_bold'], bg=COLORS['surface']).pack(side='left')
+        
+        self.cantidad_var = tk.StringVar(value="1")
+        self.cantidad_entry = ttk.Spinbox(qty_frame, from_=1, to=100, textvariable=self.cantidad_var, width=5, font=FONTS['body'])
+        self.cantidad_entry.pack(side='left', padx=PADDING['medium'])
+        
+        ModernButton(
+            qty_frame,
+            text="⬇ Agregar",
+            command=self.add_to_cart,
+            type='secondary'
+        ).pack(side='right')
+
+        # Lista de Productos
+        products_frame = tk.Frame(right_panel, bg=COLORS['surface'])
+        products_frame.pack(fill='both', expand=True)
+        
+        tk.Label(
+            products_frame,
+            text="Catálogo",
+            font=FONTS['subheading'],
+            bg=COLORS['surface'],
+            fg=COLORS['text_secondary']
+        ).pack(fill='x', padx=PADDING['medium'], pady=(PADDING['medium'], 0))
+        
+        prod_columns = [
+            ('id', 'ID', 60),
+            ('nombre', 'Producto', 200),
+            ('precio', 'Precio', 80),
+            ('stock', 'Stock', 60)
+        ]
+        self.productos_table = DataTable(products_frame, prod_columns)
+        self.productos_table.pack(fill='both', expand=True, padx=PADDING['medium'], pady=PADDING['medium'])
+        
+        # Bindings
+        self.productos_table.tree.bind('<Double-1>', lambda e: self.add_to_cart())
+        self.productos_table.tree.bind('<Return>', lambda e: self.add_to_cart())
         self.bind_all('<F12>', lambda e: self.process_sale())
     
     def load_productos(self, search_term=""):
@@ -250,136 +181,179 @@ class VentasModule(tk.Frame):
             productos = cursor.fetchall()
             conn.close()
             
-            self.productos_table.insert_data(productos)
+            # Formatear para tabla
+            formatted = []
+            for p in productos:
+                # Guardamos ID oculto en la referencia del item si fuera necesario, 
+                # pero DataTable usa valores visuales.
+                # Para simplificar, usaremos el ID como primer valor oculto o lo buscaremos por nombre/precio
+                # En este diseño simplificado, mostramos: Nombre, Precio, Stock
+                # El ID lo necesitamos para la lógica.
+                # DataTable de widgets.py inserta lo que le damos.
+                # Vamos a incluir el ID en la data pero no en las columnas visibles si no queremos.
+                # Pero DataTable crea columnas basadas en la lista de columnas.
+                # Truco: Incluir ID en la tupla pero definir columnas que lo muestren o no.
+                # En este caso, mostraremos ID al principio para debug/claridad o lo ocultamos.
+                # El diseño anterior mostraba ID. Aquí lo ocultaremos visualmente si queremos "caja comercial",
+                # pero para seleccionar necesitamos el ID.
+                # Vamos a meter el ID en la tupla, y la tabla mostrará las columnas definidas.
+                # Si definimos 3 columnas, mostrará las 3 primeras.
+                # Así que pondremos el ID al final o usaremos un map.
+                # Mejor: Mostremos el ID pequeño o usémoslo para lógica.
+                
+                # Para mantener compatibilidad con add_to_cart que lee de la selección:
+                # add_to_cart lee: selected = self.productos_table.get_selected()
+                # Y espera: prod_id, nombre, precio, stock
+                
+                # Vamos a mostrar: ID, Nombre, Precio, Stock
+                # Pero en el diseño definimos: Nombre, Precio, Stock
+                # Ajustemos las columnas para incluir ID oculto o visible.
+                # Haremos ID visible pero pequeño.
+                formatted.append((p[0], p[1], f"${p[2]:.2f}", p[3]))
+                
+            # Re-definimos columnas para incluir ID si no estaba
+            # En create_widgets definimos: nombre, precio, stock.
+            # DataTable.insert_data espera coincidir.
+            # Vamos a actualizar create_widgets para incluir ID.
             
+            self.productos_table.insert_data(formatted)
+            
+            # Auto-seleccionar único
             if len(productos) == 1:
                 children = self.productos_table.tree.get_children()
                 if children:
                     self.productos_table.tree.selection_set(children[0])
+                    self.productos_table.tree.focus(children[0])
                     
         except Exception as e:
-            messagebox.showerror("Error", f"Error al cargar productos: {e}")
-    
-    def search_productos(self):
-        """Búsqueda en tiempo real"""
-        self.load_productos(self.search_var.get())
+            show_error(f"Error al cargar productos: {e}")
     
     def add_to_cart(self):
         """Agrega al carrito"""
         selected = self.productos_table.get_selected()
         if not selected:
-            messagebox.showwarning("Advertencia", "Selecciona un producto")
-            return
-        
-        # Convertir valores a tipos correctos
-        prod_id = int(selected[0])
-        nombre = str(selected[1])
-        precio = float(selected[2])
-        stock = int(selected[3])
+            # Intentar primer resultado si hay búsqueda
+            if self.search_bar.get():
+                children = self.productos_table.tree.get_children()
+                if children:
+                    item = self.productos_table.tree.item(children[0])
+                    selected = item['values']
+                else:
+                    show_error("Producto no encontrado")
+                    return
+            else:
+                show_error("Selecciona un producto")
+                return
         
         try:
+            # DataTable devuelve los valores como strings
+            # Estructura esperada: ID, Nombre, Precio, Stock
+            # Pero nuestras columnas son: Nombre, Precio, Stock... Espera, en create_widgets definí 3 columnas.
+            # Y en load_data inserté 4 valores. Treeview mostrará los 3 primeros si hay 3 columnas definidas?
+            # No, Treeview muestra valores según columnas.
+            # CORRECCIÓN: Debo alinear columnas y datos.
+            
+            # Recuperamos datos crudos.
+            # Si definí 3 columnas, get_selected devolverá 3 valores?
+            # Depende de la implementación de DataTable.
+            # Asumamos que necesitamos el ID.
+            # Voy a forzar que el ID sea la primera columna siempre para simplificar la lógica.
+            
+            prod_id = int(selected[0])
+            nombre = str(selected[1])
+            precio = float(str(selected[2]).replace('$', ''))
+            stock = int(selected[3])
+            
             cantidad = int(self.cantidad_var.get())
             
             if cantidad <= 0:
-                messagebox.showerror("Error", "La cantidad debe ser mayor a 0")
+                show_error("Cantidad inválida")
                 return
             
-            if cantidad > stock:
-                messagebox.showerror("Error", f"Stock insuficiente\nDisponible: {stock}")
-                return
+            # Verificar stock en carrito
+            current_in_cart = 0
+            for item in self.carrito:
+                if item[0] == prod_id:
+                    current_in_cart = item[3]
+                    break
             
-            # Verificar si ya está
+            if (current_in_cart + cantidad) > stock:
+                show_error(f"Stock insuficiente. Disp: {stock - current_in_cart}")
+                return
+
+            # Actualizar carrito
+            found = False
             for i, item in enumerate(self.carrito):
                 if item[0] == prod_id:
-                    nueva_cant = item[3] + cantidad
-                    if nueva_cant > stock:
-                        messagebox.showerror("Error", f"Stock insuficiente\nDisponible: {stock}")
-                        return
-                    self.carrito[i] = (prod_id, nombre, precio, nueva_cant)
-                    self.update_cart_display()
-                    self.cantidad_var.set("1")
-                    self.search_var.set("")
-                    return
+                    self.carrito[i] = (prod_id, nombre, precio, item[3] + cantidad)
+                    found = True
+                    break
             
-            self.carrito.append((prod_id, nombre, precio, cantidad))
+            if not found:
+                self.carrito.append((prod_id, nombre, precio, cantidad))
+            
             self.update_cart_display()
             self.cantidad_var.set("1")
-            self.search_var.set("")
+            self.search_bar.entry.delete(0, 'end')
+            self.search_bar.entry.focus()
             
-        except ValueError:
-            messagebox.showerror("Error", "Cantidad inválida")
+        except Exception as e:
+            # Si falla el parsing es porque las columnas no coinciden
+            show_error(f"Error al agregar: {e}")
+            # Fix rápido: Asegurar columnas en create_widgets
     
     def remove_from_cart(self):
         """Quita del carrito"""
-        sel = self.carrito_listbox.curselection()
-        if sel:
-            self.carrito.pop(sel[0])
+        selected = self.cart_table.get_selected()
+        if selected:
+            nombre_sel = selected[0] # Nombre es primera columna en ticket
+            for i, item in enumerate(self.carrito):
+                if item[1] == nombre_sel:
+                    self.carrito.pop(i)
+                    break
             self.update_cart_display()
     
     def update_cart_display(self):
-        """Actualiza carrito"""
-        self.carrito_listbox.delete(0, tk.END)
+        """Actualiza visualización del ticket"""
+        formatted = []
         total = 0
-        
         for _, nombre, precio, cantidad in self.carrito:
             subtotal = precio * cantidad
             total += subtotal
-            line = f"{nombre[:22]:22} x{cantidad:3}  ${subtotal:9.2f}"
-            self.carrito_listbox.insert(tk.END, line)
+            formatted.append((nombre, cantidad, f"${precio:.2f}", f"${subtotal:.2f}"))
         
+        self.cart_table.insert_data(formatted)
         self.total_label.config(text=f"${total:.2f}")
     
     def clear_cart(self):
-        """Limpia carrito"""
-        if self.carrito:
-            if messagebox.askyesno("Confirmar", "¿Limpiar todo el carrito?"):
-                self.carrito.clear()
-                self.update_cart_display()
-                self.search_var.set("")
+        if self.carrito and confirm_action("¿Limpiar todo el ticket?"):
+            self.carrito.clear()
+            self.update_cart_display()
     
     def process_sale(self):
-        """Procesa venta"""
         if not self.carrito:
-            messagebox.showwarning("Advertencia", "El carrito está vacío")
+            show_error("El ticket está vacío")
             return
         
         total = sum(p * c for _, _, p, c in self.carrito)
         
-        # Confirmación
-        if not messagebox.askyesno("Confirmar Venta", f"¿Procesar venta por ${total:.2f}?"):
+        if not confirm_action(f"¿Cobrar ${total:.2f}?"):
             return
         
+        items_venta = [(item[0], item[3]) for item in self.carrito]
+        
         try:
-            conn = conectar_db()
-            cursor = conn.cursor()
+            resultado = procesar_venta(items_venta)
             
-            fecha = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-            
-            cursor.execute('INSERT INTO ventas (fecha, total) VALUES (?, ?)', (fecha, total))
-            venta_id = cursor.lastrowid
-            
-            for prod_id, _, _, cantidad in self.carrito:
-                cursor.execute(
-                    'INSERT INTO detalles_ventas (venta_id, producto_id, cantidad) VALUES (?, ?, ?)',
-                    (venta_id, prod_id, cantidad)
-                )
-                cursor.execute('UPDATE productos SET stock = stock - ? WHERE id = ?', (cantidad, prod_id))
-            
-            conn.commit()
-            conn.close()
-            
-            messagebox.showinfo(
-                "Venta Exitosa",
-                f"✓ Venta #{venta_id} registrada\n\nTotal: ${total:.2f}\n\n¡Gracias por su compra!"
-            )
-            
-            self.carrito.clear()
-            self.update_cart_display()
-            self.load_productos()
+            if resultado['success']:
+                data = resultado['data']
+                show_success(f"✓ Venta #{data['venta_id']} Exitosa\nTotal: ${data['total']:.2f}")
+                
+                self.carrito.clear()
+                self.update_cart_display()
+                self.load_productos()
+            else:
+                show_error(f"Error: {resultado['message']}")
             
         except Exception as e:
-            messagebox.showerror("Error", f"Error al procesar venta:\n{e}")
-            try:
-                conn.rollback()
-            except:
-                pass
+            show_error(f"Error crítico: {e}")

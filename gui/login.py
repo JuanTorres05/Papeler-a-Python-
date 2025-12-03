@@ -1,5 +1,5 @@
 """
-Ventana de Login
+Ventana de Login - Diseño Moderno
 """
 import tkinter as tk
 from tkinter import ttk
@@ -7,17 +7,19 @@ import sys
 sys.path.append('..')
 from utils import hash_password
 from db import conectar_db
+from gui.styles import COLORS, FONTS, PADDING, DIMENSIONS
+from gui.widgets import ModernButton, FormField, show_error
 
 class LoginWindow(tk.Tk):
-    """Ventana de inicio de sesión"""
+    """Ventana de inicio de sesión moderna"""
     
     def __init__(self):
         super().__init__()
         
-        self.title("Sistema de Papelería - Login")
-        self.geometry("400x500")
+        self.title("Sistema de Papelería")
+        self.geometry("450x600")
         self.resizable(False, False)
-        self.configure(bg="#f5f5f5")
+        self.configure(bg=COLORS['background'])
         
         # Centrar ventana
         self.center_window()
@@ -38,106 +40,87 @@ class LoginWindow(tk.Tk):
     
     def create_widgets(self):
         """Crea los widgets de la ventana"""
-        # Frame principal
-        main_frame = tk.Frame(self, bg="#f5f5f5")
-        main_frame.pack(expand=True, fill='both', padx=40, pady=40)
+        # Contenedor principal centrado
+        main_container = tk.Frame(self, bg=COLORS['background'])
+        main_container.pack(expand=True, fill='both', padx=PADDING['xxlarge'], pady=PADDING['xxlarge'])
         
-        # Logo/Título
-        title_frame = tk.Frame(main_frame, bg="#2196F3", height=100)
-        title_frame.pack(fill='x', pady=(0, 30))
+        # Card blanca con sombra simulada (borde suave)
+        card = tk.Frame(main_container, bg=COLORS['surface'], padx=PADDING['xlarge'], pady=PADDING['xlarge'])
+        card.pack(expand=True, fill='both')
         
+        # Logo/Icono
         tk.Label(
-            title_frame,
+            card,
             text="📋",
-            font=("Segoe UI", 40),
-            bg="#2196F3",
-            fg="white"
-        ).pack(pady=(10, 0))
+            font=("Segoe UI Emoji", 64),
+            bg=COLORS['surface'],
+            fg=COLORS['primary']
+        ).pack(pady=(0, PADDING['medium']))
+        
+        # Título
+        tk.Label(
+            card,
+            text="Bienvenido",
+            font=FONTS['title'],
+            bg=COLORS['surface'],
+            fg=COLORS['text_primary']
+        ).pack(pady=(0, PADDING['tiny']))
         
         tk.Label(
-            title_frame,
-            text="Sistema de Papelería",
-            font=("Segoe UI", 16, "bold"),
-            bg="#2196F3",
-            fg="white"
-        ).pack(pady=(0, 10))
+            card,
+            text="Inicia sesión para continuar",
+            font=FONTS['body'],
+            bg=COLORS['surface'],
+            fg=COLORS['text_secondary']
+        ).pack(pady=(0, PADDING['xlarge']))
         
         # Formulario
-        form_frame = tk.Frame(main_frame, bg="#f5f5f5")
-        form_frame.pack(fill='both', expand=True)
+        self.username_field = FormField(card, "Usuario", placeholder="Ingresa tu usuario")
+        self.username_field.pack(fill='x', pady=(0, PADDING['medium']))
+        self.username_field.widget.focus()
         
-        # Usuario
-        tk.Label(
-            form_frame,
-            text="Usuario",
-            font=("Segoe UI", 11),
-            bg="#f5f5f5"
-        ).pack(anchor='w', pady=(10, 5))
-        
-        self.username_entry = ttk.Entry(form_frame, font=("Segoe UI", 11))
-        self.username_entry.pack(fill='x', ipady=8)
-        self.username_entry.focus()
-        
-        # Contraseña
-        tk.Label(
-            form_frame,
-            text="Contraseña",
-            font=("Segoe UI", 11),
-            bg="#f5f5f5"
-        ).pack(anchor='w', pady=(20, 5))
-        
-        self.password_entry = ttk.Entry(form_frame, font=("Segoe UI", 11), show="●")
-        self.password_entry.pack(fill='x', ipady=8)
+        self.password_field = FormField(card, "Contraseña", field_type="password", placeholder="••••••")
+        self.password_field.pack(fill='x', pady=(0, PADDING['large']))
         
         # Bind Enter key
-        self.password_entry.bind('<Return>', lambda e: self.login())
+        self.password_field.widget.bind('<Return>', lambda e: self.login())
         
         # Mensaje de error
         self.error_label = tk.Label(
-            form_frame,
+            card,
             text="",
-            font=("Segoe UI", 9),
-            bg="#f5f5f5",
-            fg="#f44336"
+            font=FONTS['small'],
+            bg=COLORS['surface'],
+            fg=COLORS['error']
         )
-        self.error_label.pack(pady=(10, 0))
+        self.error_label.pack(pady=(0, PADDING['medium']))
         
         # Botón de login
-        login_btn = tk.Button(
-            form_frame,
+        ModernButton(
+            card,
             text="Iniciar Sesión",
-            font=("Segoe UI", 12, "bold"),
-            bg="#2196F3",
-            fg="white",
-            activebackground="#1976D2",
-            activeforeground="white",
-            relief=tk.FLAT,
-            cursor="hand2",
-            command=self.login
-        )
-        login_btn.pack(fill='x', ipady=12, pady=(30, 10))
+            command=self.login,
+            type='primary',
+            width=20
+        ).pack(fill='x', pady=(PADDING['medium'], PADDING['large']))
         
-        # Efectos hover
-        login_btn.bind("<Enter>", lambda e: login_btn.config(bg="#1976D2"))
-        login_btn.bind("<Leave>", lambda e: login_btn.config(bg="#2196F3"))
-        
-        # Versión
+        # Footer
         tk.Label(
-            form_frame,
+            card,
             text="v1.0.0",
-            font=("Segoe UI", 8),
-            bg="#f5f5f5",
-            fg="#999"
-        ).pack(side='bottom', pady=(20, 0))
+            font=FONTS['small'],
+            bg=COLORS['surface'],
+            fg=COLORS['text_tertiary']
+        ).pack(side='bottom')
     
     def login(self):
         """Valida las credenciales y abre el dashboard"""
-        username = self.username_entry.get().strip()
-        password = self.password_entry.get().strip()
+        username = self.username_field.get().strip()
+        password = self.password_field.get().strip()
         
         # Validar campos vacíos
         if not username or not password:
-            self.show_error("Por favor, completa todos los campos")
+            self.show_error_msg("Por favor, completa todos los campos")
             return
         
         # Validar credenciales
@@ -145,9 +128,9 @@ class LoginWindow(tk.Tk):
             self.authenticated_user = username
             self.open_dashboard()
         else:
-            self.show_error("Usuario o contraseña incorrectos")
-            self.password_entry.delete(0, 'end')
-            self.password_entry.focus()
+            self.show_error_msg("Usuario o contraseña incorrectos")
+            self.password_field.clear()
+            self.password_field.widget.focus()
     
     def validate_credentials(self, username: str, password: str) -> bool:
         """Valida las credenciales contra la base de datos"""
@@ -165,11 +148,11 @@ class LoginWindow(tk.Tk):
             
             return False
         except Exception as e:
-            self.show_error(f"Error al validar credenciales: {e}")
+            self.show_error_msg(f"Error de conexión: {e}")
             return False
     
-    def show_error(self, message: str):
-        """Muestra un mensaje de error"""
+    def show_error_msg(self, message: str):
+        """Muestra un mensaje de error en la etiqueta"""
         self.error_label.config(text=message)
         self.after(3000, lambda: self.error_label.config(text=""))
     

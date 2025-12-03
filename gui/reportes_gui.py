@@ -3,140 +3,168 @@ Módulo de Reportes GUI
 """
 import tkinter as tk
 from tkinter import ttk
-from datetime import datetime
 import sys
 sys.path.append('..')
-from gui.widgets import DataTable
-from db import conectar_db
+from gui.widgets import DataTable, ModernButton, show_error
+from gui.styles import COLORS, FONTS, PADDING
+from services.reportes_service import obtener_resumen_stats, obtener_valor_inventario, obtener_ventas_dia, obtener_ingresos_internet
 
 class ReportesModule(tk.Frame):
     """Módulo de visualización de reportes"""
     
     def __init__(self, parent):
-        super().__init__(parent, bg="white")
+        super().__init__(parent, bg=COLORS['background'])
         
         self.create_widgets()
         self.load_data()
     
     def create_widgets(self):
         """Crea los widgets del módulo"""
-        # Título
+        # Header
+        header = tk.Frame(self, bg=COLORS['background'])
+        header.pack(fill='x', pady=(0, PADDING['large']))
+        
         tk.Label(
-            self,
+            header,
             text="📊 Reportes y Estadísticas",
-            font=("Segoe UI", 20, "bold"),
-            bg="white"
-        ).pack(pady=(0, 20))
+            font=FONTS['subtitle'],
+            bg=COLORS['background'],
+            fg=COLORS['text_primary']
+        ).pack(side='left')
+        
+        ModernButton(
+            header,
+            text="🔄 Actualizar Todo",
+            command=self.load_data,
+            type='ghost'
+        ).pack(side='right')
         
         # Tabs
         notebook = ttk.Notebook(self)
         notebook.pack(fill='both', expand=True)
         
         # Tab: Resumen
-        summary_tab = tk.Frame(notebook, bg="white")
-        notebook.add(summary_tab, text="Resumen")
+        summary_tab = tk.Frame(notebook, bg=COLORS['surface'])
+        notebook.add(summary_tab, text="Resumen General")
         self.create_summary_tab(summary_tab)
         
         # Tab: Inventario
-        inventory_tab = tk.Frame(notebook, bg="white")
-        notebook.add(inventory_tab, text="Inventario")
+        inventory_tab = tk.Frame(notebook, bg=COLORS['surface'])
+        notebook.add(inventory_tab, text="Valor Inventario")
         self.create_inventory_tab(inventory_tab)
         
         # Tab: Ventas
-        sales_tab = tk.Frame(notebook, bg="white")
+        sales_tab = tk.Frame(notebook, bg=COLORS['surface'])
         notebook.add(sales_tab, text="Ventas del Día")
         self.create_sales_tab(sales_tab)
         
         # Tab: Internet
-        internet_tab = tk.Frame(notebook, bg="white")
-        notebook.add(internet_tab, text="Internet")
+        internet_tab = tk.Frame(notebook, bg=COLORS['surface'])
+        notebook.add(internet_tab, text="Ingresos Internet")
         self.create_internet_tab(internet_tab)
     
     def create_summary_tab(self, parent):
         """Crea el tab de resumen"""
-        # Frame de estadísticas
-        stats_frame = tk.Frame(parent, bg="white")
-        stats_frame.pack(fill='x', padx=40, pady=30)
+        # Container
+        container = tk.Frame(parent, bg=COLORS['surface'], padx=PADDING['large'], pady=PADDING['large'])
+        container.pack(fill='both', expand=True)
         
-        # Cards de estadísticas
-        self.create_stat_card(stats_frame, "📦 Total Productos", "0", 0, 0)
-        self.create_stat_card(stats_frame, "💰 Ventas Hoy", "$0.00", 0, 1)
-        self.create_stat_card(stats_frame, "🌐 Sesiones Activas", "0", 1, 0)
-        self.create_stat_card(stats_frame, "💵 Ingresos Internet", "$0.00", 1, 1)
+        # Grid de tarjetas
+        self.cards_frame = tk.Frame(container, bg=COLORS['surface'])
+        self.cards_frame.pack(fill='x')
         
-        stats_frame.grid_columnconfigure(0, weight=1)
-        stats_frame.grid_columnconfigure(1, weight=1)
+        # Definir tarjetas (referencias para actualizar)
+        self.card_productos = self.create_stat_card(self.cards_frame, "📦 Productos", "0", 0, 0, COLORS['primary'])
+        self.card_ventas_hoy = self.create_stat_card(self.cards_frame, "💰 Ventas Hoy", "$0.00", 0, 1, COLORS['success'])
+        self.card_ventas_mes = self.create_stat_card(self.cards_frame, "📅 Ventas Mes", "$0.00", 0, 2, COLORS['info'])
+        
+        self.card_sesiones = self.create_stat_card(self.cards_frame, "🌐 Sesiones Activas", "0", 1, 0, COLORS['warning'])
+        self.card_ingresos_net = self.create_stat_card(self.cards_frame, "💵 Internet Hoy", "$0.00", 1, 1, COLORS['accent'])
+        
+        self.cards_frame.grid_columnconfigure(0, weight=1)
+        self.cards_frame.grid_columnconfigure(1, weight=1)
+        self.cards_frame.grid_columnconfigure(2, weight=1)
     
-    def create_stat_card(self, parent, title, value, row, col):
-        """Crea una tarjeta de estadística"""
-        card = tk.Frame(parent, bg="#f5f5f5", relief=tk.RAISED, borderwidth=1)
+    def create_stat_card(self, parent, title, value, row, col, color):
+        """Crea una tarjeta de estadística estilizada"""
+        card = tk.Frame(parent, bg="white", relief=tk.RIDGE, borderwidth=1)
         card.grid(row=row, column=col, padx=10, pady=10, sticky='nsew')
+        
+        # Borde superior de color
+        tk.Frame(card, bg=color, height=4).pack(fill='x')
         
         tk.Label(
             card,
             text=title,
-            font=("Segoe UI", 12),
-            bg="#f5f5f5",
-            fg="#666"
-        ).pack(pady=(20, 5))
+            font=FONTS['body'],
+            bg="white",
+            fg=COLORS['text_secondary']
+        ).pack(pady=(15, 5))
         
         label = tk.Label(
             card,
             text=value,
-            font=("Segoe UI", 24, "bold"),
-            bg="#f5f5f5",
-            fg="#2196F3"
+            font=FONTS['title'],
+            bg="white",
+            fg=COLORS['text_primary']
         )
-        label.pack(pady=(5, 20))
+        label.pack(pady=(0, 15))
         
-        # Guardar referencia para actualizar
-        setattr(self, f"stat_{row}_{col}", label)
+        return label
     
     def create_inventory_tab(self, parent):
         """Crea el tab de inventario"""
+        # Total Header
+        self.inventory_total_label = tk.Label(
+            parent,
+            text="Valor Total: $0.00",
+            font=FONTS['subtitle'],
+            bg=COLORS['surface'],
+            fg=COLORS['primary']
+        )
+        self.inventory_total_label.pack(pady=PADDING['medium'])
+        
         columns = [
-            ('nombre', 'Producto', 200),
+            ('nombre', 'Producto', 250),
             ('precio', 'Precio', 100),
             ('stock', 'Stock', 100),
             ('valor', 'Valor Total', 120)
         ]
         
         self.inventory_table = DataTable(parent, columns)
-        self.inventory_table.pack(fill='both', expand=True, padx=20, pady=20)
-        
-        # Total
-        self.inventory_total_label = tk.Label(
-            parent,
-            text="Valor Total del Inventario: $0.00",
-            font=("Segoe UI", 14, "bold"),
-            bg="white",
-            fg="#2196F3"
-        )
-        self.inventory_total_label.pack(pady=(0, 20))
+        self.inventory_table.pack(fill='both', expand=True, padx=PADDING['medium'], pady=(0, PADDING['medium']))
     
     def create_sales_tab(self, parent):
         """Crea el tab de ventas"""
+        self.sales_total_label = tk.Label(
+            parent,
+            text="Total Hoy: $0.00",
+            font=FONTS['subtitle'],
+            bg=COLORS['surface'],
+            fg=COLORS['success']
+        )
+        self.sales_total_label.pack(pady=PADDING['medium'])
+        
         columns = [
-            ('id', 'ID', 60),
-            ('fecha', 'Fecha', 200),
+            ('id', 'ID Venta', 80),
+            ('fecha', 'Hora', 200),
             ('total', 'Total', 120)
         ]
         
         self.sales_table = DataTable(parent, columns)
-        self.sales_table.pack(fill='both', expand=True, padx=20, pady=20)
-        
-        # Total
-        self.sales_total_label = tk.Label(
-            parent,
-            text="Total Ventas del Día: $0.00",
-            font=("Segoe UI", 14, "bold"),
-            bg="white",
-            fg="#4CAF50"
-        )
-        self.sales_total_label.pack(pady=(0, 20))
+        self.sales_table.pack(fill='both', expand=True, padx=PADDING['medium'], pady=(0, PADDING['medium']))
     
     def create_internet_tab(self, parent):
         """Crea el tab de internet"""
+        self.internet_total_label = tk.Label(
+            parent,
+            text="Ingresos Históricos: $0.00",
+            font=FONTS['subtitle'],
+            bg=COLORS['surface'],
+            fg=COLORS['accent']
+        )
+        self.internet_total_label.pack(pady=PADDING['medium'])
+        
         columns = [
             ('estacion', 'Estación', 150),
             ('inicio', 'Inicio', 180),
@@ -145,72 +173,59 @@ class ReportesModule(tk.Frame):
         ]
         
         self.internet_table = DataTable(parent, columns)
-        self.internet_table.pack(fill='both', expand=True, padx=20, pady=20)
-        
-        # Total
-        self.internet_total_label = tk.Label(
-            parent,
-            text="Total Ingresos Internet: $0.00",
-            font=("Segoe UI", 14, "bold"),
-            bg="white",
-            fg="#FF9800"
-        )
-        self.internet_total_label.pack(pady=(0, 20))
+        self.internet_table.pack(fill='both', expand=True, padx=PADDING['medium'], pady=(0, PADDING['medium']))
     
     def load_data(self):
-        """Carga todos los reportes"""
+        """Carga todos los reportes usando el servicio"""
         try:
-            conn = conectar_db()
-            cursor = conn.cursor()
+            # 1. Resumen
+            stats = obtener_resumen_stats()
+            self.card_productos.config(text=str(stats['total_productos']))
+            self.card_ventas_hoy.config(text=f"${stats['ventas_hoy']:.2f}")
+            self.card_ventas_mes.config(text=f"${stats['ventas_mes']:.2f}")
+            self.card_sesiones.config(text=str(stats['sesiones_activas']))
+            self.card_ingresos_net.config(text=f"${stats['ingresos_internet_hoy']:.2f}")
             
-            # Estadísticas generales
-            cursor.execute('SELECT COUNT(*) FROM productos')
-            total_productos = cursor.fetchone()[0]
+            # 2. Inventario
+            inv_data = obtener_valor_inventario()
+            self.inventory_total_label.config(text=f"Valor Total: ${inv_data['valor_total']:.2f}")
             
-            hoy = datetime.now().strftime('%Y-%m-%d')
-            cursor.execute('SELECT SUM(total) FROM ventas WHERE fecha LIKE ?', (f"{hoy}%",))
-            ventas_hoy = cursor.fetchone()[0] or 0
+            inv_rows = []
+            for p in inv_data['productos']:
+                inv_rows.append((
+                    p['nombre'],
+                    f"${p['precio']:.2f}",
+                    p['stock'],
+                    f"${p['valor_total']:.2f}"
+                ))
+            self.inventory_table.insert_data(inv_rows)
             
-            cursor.execute('SELECT COUNT(*) FROM sesiones_internet WHERE fin IS NULL')
-            sesiones_activas = cursor.fetchone()[0]
+            # 3. Ventas
+            sales_data = obtener_ventas_dia()
+            self.sales_total_label.config(text=f"Total Hoy: ${sales_data['total_dia']:.2f}")
             
-            cursor.execute('SELECT SUM(costo) FROM sesiones_internet WHERE costo IS NOT NULL')
-            ingresos_internet = cursor.fetchone()[0] or 0
+            sales_rows = []
+            for v in sales_data['ventas']:
+                sales_rows.append((
+                    v['id'],
+                    v['fecha'].split(' ')[1], # Solo hora
+                    f"${v['total']:.2f}"
+                ))
+            self.sales_table.insert_data(sales_rows)
             
-            # Actualizar cards
-            self.stat_0_0.config(text=str(total_productos))
-            self.stat_0_1.config(text=f"${ventas_hoy:.2f}")
-            self.stat_1_0.config(text=str(sesiones_activas))
-            self.stat_1_1.config(text=f"${ingresos_internet:.2f}")
+            # 4. Internet
+            net_data = obtener_ingresos_internet()
+            self.internet_total_label.config(text=f"Ingresos Históricos: ${net_data['total_historico']:.2f}")
             
-            # Inventario
-            cursor.execute('SELECT nombre, precio, stock FROM productos ORDER BY nombre')
-            productos = cursor.fetchall()
-            inventory_data = []
-            valor_total = 0
-            for nombre, precio, stock in productos:
-                valor = precio * stock
-                valor_total += valor
-                inventory_data.append((nombre, f"${precio:.2f}", stock, f"${valor:.2f}"))
-            
-            self.inventory_table.insert_data(inventory_data)
-            self.inventory_total_label.config(text=f"Valor Total del Inventario: ${valor_total:.2f}")
-            
-            # Ventas del día
-            cursor.execute('SELECT id, fecha, total FROM ventas WHERE fecha LIKE ? ORDER BY fecha DESC', (f"{hoy}%",))
-            ventas = cursor.fetchall()
-            sales_data = [(vid, fecha, f"${total:.2f}") for vid, fecha, total in ventas]
-            self.sales_table.insert_data(sales_data)
-            self.sales_total_label.config(text=f"Total Ventas del Día: ${ventas_hoy:.2f}")
-            
-            # Internet
-            cursor.execute('SELECT estacion, inicio, fin, costo FROM sesiones_internet WHERE costo IS NOT NULL ORDER BY fin DESC LIMIT 20')
-            sesiones = cursor.fetchall()
-            internet_data = [(est, ini, fin, f"${costo:.2f}") for est, ini, fin, costo in sesiones]
-            self.internet_table.insert_data(internet_data)
-            self.internet_total_label.config(text=f"Total Ingresos Internet: ${ingresos_internet:.2f}")
-            
-            conn.close()
+            net_rows = []
+            for s in net_data['sesiones']:
+                net_rows.append((
+                    s['estacion'],
+                    s['inicio'],
+                    s['fin'],
+                    f"${s['costo']:.2f}"
+                ))
+            self.internet_table.insert_data(net_rows)
             
         except Exception as e:
-            print(f"Error al cargar reportes: {e}")
+            show_error(f"Error al cargar reportes: {e}")

@@ -1,55 +1,115 @@
 """
-Componentes reutilizables para la GUI
+Componentes reutilizables para la GUI - Versión Mejorada
 """
 import tkinter as tk
 from tkinter import ttk, messagebox
-from typing import List, Callable, Optional
+from typing import List, Callable, Optional, Union, Tuple
+from gui.styles import COLORS, FONTS, PADDING, DIMENSIONS
 
 class ModernButton(tk.Button):
-    """Botón con estilo moderno"""
-    def __init__(self, parent, text, command=None, bg="#2196F3", **kwargs):
-        # Extraer bg de kwargs si existe para evitar duplicados
-        custom_bg = kwargs.pop('bg', bg)
-        hover_bg = "#1976D2" if custom_bg == "#2196F3" else custom_bg
+    """Botón con estilo moderno y efectos hover"""
+    def __init__(self, parent, text, command=None, bg=COLORS['primary'], type='primary', **kwargs):
+        
+        # Determinar colores basados en el tipo
+        if type == 'primary':
+            self.normal_bg = COLORS['primary']
+            self.hover_bg = COLORS['primary_dark']
+            self.fg_color = 'white'
+        elif type == 'secondary':
+            self.normal_bg = COLORS['secondary']
+            self.hover_bg = COLORS['secondary_dark']
+            self.fg_color = 'white'
+        elif type == 'danger':
+            self.normal_bg = COLORS['error']
+            self.hover_bg = COLORS['error_dark']
+            self.fg_color = 'white'
+        elif type == 'warning':
+            self.normal_bg = COLORS['accent']
+            self.hover_bg = COLORS['accent_hover']
+            self.fg_color = 'white'
+        elif type == 'ghost':
+            self.normal_bg = parent['bg'] if 'bg' in parent.keys() else COLORS['background']
+            self.hover_bg = COLORS['divider']
+            self.fg_color = COLORS['text_primary']
+            bg = self.normal_bg  # Usar fondo del padre
+        else:
+            self.normal_bg = bg
+            self.hover_bg = kwargs.pop('activebackground', bg)
+            self.fg_color = kwargs.pop('fg', 'white')
+
+        # Si se pasa bg explícito en kwargs, sobrescribe
+        if 'bg' in kwargs:
+            self.normal_bg = kwargs.pop('bg')
         
         super().__init__(
             parent,
             text=text,
             command=command,
-            font=("Segoe UI", 10),
-            bg=custom_bg,
-            fg="white",
-            activebackground=hover_bg,
-            activeforeground="white",
+            font=FONTS['button'],
+            bg=self.normal_bg,
+            fg=self.fg_color,
+            activebackground=self.hover_bg,
+            activeforeground=self.fg_color,
             relief=tk.FLAT,
             cursor="hand2",
-            padx=20,
-            pady=10,
+            padx=PADDING['medium'],
+            pady=PADDING['small'],
             **kwargs
         )
         
-        # Guardar colores para efectos hover
-        self.normal_bg = custom_bg
-        self.hover_bg = hover_bg
-        
         # Efectos hover
-        self.bind("<Enter>", lambda e: self.config(bg=self.hover_bg))
-        self.bind("<Leave>", lambda e: self.config(bg=self.normal_bg))
+        self.bind("<Enter>", self._on_enter)
+        self.bind("<Leave>", self._on_leave)
+        
+    def _on_enter(self, e):
+        self.config(bg=self.hover_bg)
+        
+    def _on_leave(self, e):
+        self.config(bg=self.normal_bg)
 
 class DataTable(ttk.Frame):
-    """Tabla reutilizable con Treeview"""
-    def __init__(self, parent, columns: List[tuple], **kwargs):
+    """Tabla reutilizable con Treeview estilizado"""
+    def __init__(self, parent, columns: List[tuple], height=15, **kwargs):
         super().__init__(parent, **kwargs)
         
+        # Estilo del Treeview
+        style = ttk.Style()
+        style.configure(
+            "Modern.Treeview",
+            background=COLORS['surface'],
+            foreground=COLORS['text_primary'],
+            rowheight=30,
+            fieldbackground=COLORS['surface'],
+            font=FONTS['body']
+        )
+        style.configure(
+            "Modern.Treeview.Heading",
+            background=COLORS['background'],
+            foreground=COLORS['text_primary'],
+            font=FONTS['body_bold'],
+            relief="flat"
+        )
+        style.map(
+            "Modern.Treeview",
+            background=[('selected', COLORS['primary_light'])],
+            foreground=[('selected', 'white')]
+        )
+        
         # Crear Treeview
-        self.tree = ttk.Treeview(self, columns=[col[0] for col in columns], show='headings', height=15)
+        self.tree = ttk.Treeview(
+            self, 
+            columns=[col[0] for col in columns], 
+            show='headings', 
+            height=height,
+            style="Modern.Treeview"
+        )
         
         # Configurar columnas
         for col_id, col_name, width in columns:
             self.tree.heading(col_id, text=col_name)
             self.tree.column(col_id, width=width, anchor='center')
         
-        # Scrollbars
+        # Scrollbars personalizados
         vsb = ttk.Scrollbar(self, orient="vertical", command=self.tree.yview)
         hsb = ttk.Scrollbar(self, orient="horizontal", command=self.tree.xview)
         self.tree.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
@@ -62,17 +122,13 @@ class DataTable(ttk.Frame):
         self.grid_rowconfigure(0, weight=1)
         self.grid_columnconfigure(0, weight=1)
         
-        # Estilo alternado de filas
-        self.tree.tag_configure('oddrow', background='#f0f0f0')
-        self.tree.tag_configure('evenrow', background='white')
+        # Tags para filas alternas
+        self.tree.tag_configure('oddrow', background=COLORS['background'])
+        self.tree.tag_configure('evenrow', background=COLORS['surface'])
     
     def insert_data(self, data: List[tuple]):
         """Inserta datos en la tabla"""
-        # Limpiar tabla
-        for item in self.tree.get_children():
-            self.tree.delete(item)
-        
-        # Insertar nuevos datos
+        self.clear()
         for idx, row in enumerate(data):
             tag = 'evenrow' if idx % 2 == 0 else 'oddrow'
             self.tree.insert('', 'end', values=row, tags=(tag,))
@@ -89,32 +145,45 @@ class DataTable(ttk.Frame):
         for item in self.tree.get_children():
             self.tree.delete(item)
 
-class FormField(ttk.Frame):
-    """Campo de formulario con etiqueta"""
-    def __init__(self, parent, label: str, field_type: str = "entry", **kwargs):
-        super().__init__(parent)
+class FormField(tk.Frame):
+    """Campo de formulario estilizado con etiqueta y validación opcional"""
+    def __init__(self, parent, label: str, field_type: str = "entry", placeholder: str = "", **kwargs):
+        super().__init__(parent, bg=parent['bg'])
         
         # Etiqueta
-        ttk.Label(self, text=label, font=("Segoe UI", 10)).pack(anchor='w', pady=(0, 5))
+        tk.Label(
+            self, 
+            text=label, 
+            font=FONTS['body_bold'],
+            bg=parent['bg'],
+            fg=COLORS['text_secondary']
+        ).pack(anchor='w', pady=(0, PADDING['tiny']))
         
-        # Campo
+        # Contenedor del input para borde personalizado (opcional, por ahora simple)
+        self.field_type = field_type
+        
         if field_type == "entry":
-            self.widget = ttk.Entry(self, font=("Segoe UI", 10), **kwargs)
+            self.widget = ttk.Entry(self, font=FONTS['body'], **kwargs)
+        elif field_type == "password":
+            self.widget = ttk.Entry(self, font=FONTS['body'], show="●", **kwargs)
         elif field_type == "text":
-            self.widget = tk.Text(self, font=("Segoe UI", 10), height=4, **kwargs)
+            self.widget = tk.Text(self, font=FONTS['body'], height=4, relief=tk.FLAT, borderwidth=1, **kwargs)
         elif field_type == "spinbox":
-            self.widget = ttk.Spinbox(self, font=("Segoe UI", 10), **kwargs)
+            self.widget = ttk.Spinbox(self, font=FONTS['body'], **kwargs)
         
-        self.widget.pack(fill='x', pady=(0, 10))
-    
+        self.widget.pack(fill='x', ipady=3)
+        
+        # Placeholder simple logic (si es entry)
+        if placeholder and field_type == "entry":
+            # Implementación básica de placeholder podría ir aquí
+            pass
+
     def get(self) -> str:
-        """Obtiene el valor del campo"""
         if isinstance(self.widget, tk.Text):
             return self.widget.get("1.0", "end-1c")
         return self.widget.get()
     
     def set(self, value: str):
-        """Establece el valor del campo"""
         if isinstance(self.widget, tk.Text):
             self.widget.delete("1.0", "end")
             self.widget.insert("1.0", value)
@@ -123,71 +192,51 @@ class FormField(ttk.Frame):
             self.widget.insert(0, value)
     
     def clear(self):
-        """Limpia el campo"""
         if isinstance(self.widget, tk.Text):
             self.widget.delete("1.0", "end")
         else:
             self.widget.delete(0, 'end')
 
-class SearchBar(ttk.Frame):
-    """Barra de búsqueda con botón"""
+class SearchBar(tk.Frame):
+    """Barra de búsqueda moderna"""
     def __init__(self, parent, on_search: Callable, placeholder: str = "Buscar...", **kwargs):
-        super().__init__(parent, **kwargs)
+        super().__init__(parent, bg=parent['bg'], **kwargs)
         
         self.on_search = on_search
+        self.placeholder = placeholder
+        
+        # Contenedor visual
+        container = tk.Frame(self, bg=COLORS['surface'], padx=2, pady=2)
+        container.pack(fill='x')
         
         # Entry
-        self.entry = ttk.Entry(self, font=("Segoe UI", 10), width=40)
-        self.entry.pack(side='left', padx=(0, 10))
-        self.entry.insert(0, placeholder)
-        self.entry.bind('<FocusIn>', self._on_focus_in)
-        self.entry.bind('<FocusOut>', self._on_focus_out)
-        self.entry.bind('<Return>', lambda e: self.on_search(self.get()))
+        self.entry = ttk.Entry(container, font=FONTS['body'], width=30)
+        self.entry.pack(side='left', fill='x', expand=True, padx=(5, 5))
         
-        self.placeholder = placeholder
-        self.has_placeholder = True
+        self.entry.bind('<Return>', lambda e: self.on_search(self.entry.get()))
         
         # Botón
-        btn = ModernButton(self, text="🔍 Buscar", command=lambda: self.on_search(self.get()))
-        btn.pack(side='left')
-    
-    def _on_focus_in(self, event):
-        if self.has_placeholder:
-            self.entry.delete(0, 'end')
-            self.entry.config(foreground='black')
-            self.has_placeholder = False
-    
-    def _on_focus_out(self, event):
-        if not self.entry.get():
-            self.entry.insert(0, self.placeholder)
-            self.entry.config(foreground='gray')
-            self.has_placeholder = True
-    
-    def get(self) -> str:
-        """Obtiene el texto de búsqueda"""
-        if self.has_placeholder:
-            return ""
-        return self.entry.get()
-    
-    def clear(self):
-        """Limpia la búsqueda"""
-        self.entry.delete(0, 'end')
-        self.entry.insert(0, self.placeholder)
-        self.entry.config(foreground='gray')
-        self.has_placeholder = True
+        btn = ModernButton(
+            container, 
+            text="🔍", 
+            command=lambda: self.on_search(self.entry.get()),
+            width=3,
+            type='primary'
+        )
+        btn.pack(side='right')
 
+    def get(self) -> str:
+        return self.entry.get()
+
+# Funciones de utilidad para diálogos
 def show_success(message: str):
-    """Muestra mensaje de éxito"""
     messagebox.showinfo("Éxito", message)
 
 def show_error(message: str):
-    """Muestra mensaje de error"""
     messagebox.showerror("Error", message)
 
 def show_warning(message: str):
-    """Muestra mensaje de advertencia"""
     messagebox.showwarning("Advertencia", message)
 
 def confirm_action(message: str) -> bool:
-    """Muestra diálogo de confirmación"""
     return messagebox.askyesno("Confirmar", message)
